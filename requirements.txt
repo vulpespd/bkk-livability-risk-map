@@ -24,7 +24,7 @@ statsmodels>=0.14,<1
 joblib>=1.4,<2
 
 # Web app and visualization
-streamlit>=1.45,<2
+streamlit>=1.50,<2
 folium>=0.19,<2
 streamlit-folium>=0.25,<1
 branca>=0.8,<1

@@ -608,7 +608,7 @@ def top_safest(
                     key=f"safe_btn_{row.district_id}",
                     type="primary" if active else "secondary",
                     on_click=select_district, args=(row.district_id,),
-                    use_container_width=True,
+                    width="stretch",
                 )
         if len(ranked) < TOP_N:
             st.caption(f"พื้นที่ที่เลือกมีเพียง {len(ranked)} เขต/อำเภอ จึงแสดงทั้งหมด")
@@ -622,7 +622,7 @@ def top_riskiest(ranked: pd.DataFrame) -> None:
         top.columns = ["เขต/อำเภอ", "จังหวัด", "คะแนน", "กลุ่มความเสี่ยง"]
         top.insert(0, "อันดับ", range(1, len(top) + 1))
         st.dataframe(
-            top, hide_index=True, use_container_width=True,
+            top, hide_index=True, width="stretch",
             column_config={"คะแนน": st.column_config.NumberColumn(format="%.1f")},
         )
 
@@ -735,7 +735,7 @@ def compare_tab(scored: pd.DataFrame, current: pd.DataFrame, year: int) -> None:
             }
             for c, (title, unit, _) in RAW_METRICS.items()
         ]
-        st.dataframe(pd.DataFrame(table), hide_index=True, use_container_width=True)
+        st.dataframe(pd.DataFrame(table), hide_index=True, width="stretch")
 
 
 def methodology() -> None:
