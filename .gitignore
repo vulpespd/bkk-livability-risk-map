@@ -1,0 +1,116 @@
+# ---------------------------------------------------------------
+# Data: raw inputs are never committed, processed outputs are
+# ---------------------------------------------------------------
+data/raw/*
+!data/raw/.gitkeep
+
+# Large spatial / raster / archive formats (ignored everywhere)
+*.tif
+*.tiff
+*.vrt
+*.nc
+*.nc4
+*.h5
+*.hdf
+*.he5
+*.grib
+*.grib2
+*.jp2
+*.img
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.sbn
+*.sbx
+*.qix
+*.gpkg
+*.gpkg-journal
+*.fgb
+*.kml
+*.kmz
+*.gdb/
+*.parquet
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.gz
+*.rar
+
+# Intermediate / scratch data outside data/processed
+data/interim/
+data/cache/
+data/tmp/
+
+# Keep processed outputs tracked (overrides the rules above)
+!data/processed/
+!data/processed/.gitkeep
+!data/processed/*.geojson
+!data/processed/*.csv
+!data/processed/*.json
+
+# ---------------------------------------------------------------
+# Model artifacts (forecasts are exported to hazard_trends.csv)
+# ---------------------------------------------------------------
+models/**/*.pkl
+models/**/*.joblib
+models/**/*.h5
+models/**/*.onnx
+models/artifacts/
+mlruns/
+
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.conda/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------
+# Secrets and local config
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+credentials*.json
+service_account*.json
+.config/earthengine/
+
+# ---------------------------------------------------------------
+# OS / editor
+# ---------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+
+# Logs
+*.log
+logs/

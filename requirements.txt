@@ -1,0 +1,31 @@
+# Python >= 3.11 required (pandas 3.x / numpy 2.x)
+
+# Core data
+numpy>=2.2,<3
+pandas>=3.0,<4
+pyarrow>=19.0
+
+# Geospatial
+geopandas>=1.1,<2
+shapely>=2.1,<3
+pyproj>=3.7,<4
+pyogrio>=0.11,<1
+rasterio>=1.4,<2
+rasterstats>=0.20,<1
+
+# Data acquisition / parsing
+earthengine-api>=1.4,<2
+requests>=2.32,<3
+openpyxl>=3.1,<4
+
+# Machine learning / forecasting
+scikit-learn>=1.6,<2
+statsmodels>=0.14,<1
+joblib>=1.4,<2
+
+# Web app and visualization
+streamlit>=1.45,<2
+folium>=0.19,<2
+streamlit-folium>=0.25,<1
+branca>=0.8,<1
+plotly>=6.0,<8
