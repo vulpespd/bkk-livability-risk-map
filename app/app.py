@@ -50,7 +50,7 @@ RAW_METRICS = {
 }
 
 CLUSTER_COLORS = {0: "green", 1: "yellow", 2: "orange", 3: "red"}
-MAP_COLORS = ["#ffffb2", "#fecc5c", "#fd8d3c", "#f03b20", "#bd0026"]
+MAP_COLORS = ["#16A34A", "#84CC16", "#FACC15", "#F97316", "#DC2626"]
 CHART_COLORS = [
     "#2563EB", "#8B5CF6", "#EC4899", "#10B981",
     "#F59E0B", "#06B6D4", "#6366F1", "#64748B",
