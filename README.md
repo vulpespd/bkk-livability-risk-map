@@ -9,7 +9,7 @@ An interactive geospatial decision-support app that helps prospective homebuyers
 
 ## Live demo and screenshots
 
-**Live app:** _coming soon_
+**Live app:** https://bkk-livability-risk-map-wrszqzgmambwisws4tdiw5.streamlit.app
 
 The app's interface is in Thai, for its intended users.
 
