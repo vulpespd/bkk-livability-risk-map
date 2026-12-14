@@ -11,14 +11,26 @@ An interactive geospatial decision-support app that helps prospective homebuyers
 
 **Live app:** _coming soon_
 
-<!--
-Add screenshots under docs/screenshots/ and uncomment:
+The app's interface is in Thai, for its intended users.
 
-![Risk map and district panel](docs/screenshots/map.png)
-![Multi-district comparison](docs/screenshots/compare.png)
--->
+### Home and the five safest districts
+![Home page with the five safest districts ranked as score cards](docs/screenshots/home.png)
 
-_Screenshots coming soon._ The app's interface is in Thai, for its intended users.
+### Interactive risk map and district panel
+![Choropleth risk map beside the selected district's score and measured values](docs/screenshots/map.png)
+
+### Multi-district comparison
+Score cards for the selected districts (here with flood concern set to high):
+
+![Score cards comparing three districts](docs/screenshots/compare1.png)
+
+Radar profiles and 2016–2030 trends:
+
+![Radar chart and 15-year trend lines for three districts](docs/screenshots/compare2.png)
+
+Measured physical values:
+
+![Table of measured physical values for three districts](docs/screenshots/compare3.png)
 
 ---
 
@@ -77,7 +89,7 @@ A few GNSS stations cannot capture localised compaction of the **Bangkok Soft Cl
 | `Final_NCCE19.pdf` | TerraSAR-X InSAR and levelling | 2009–2012 | 28-benchmark table and named-district zone rates |
 | `GTE44_670.pdf` | Sentinel-1 InSAR | 2018–2019 | Lat Krabang industrial estate, soil profile |
 | `phumiphan,+SGI14_Full+Paper.pdf` | Sentinel-1 InSAR | 2018–2021 | Nakhon Pathom and Samut Sakhon sites |
-| Department of Groundwater Resources (DGR) report, B.E. 2555 (`e0b8a3….pdf`) | Levelling | 1978–2010 | Cumulative subsidence classes, depth of compaction |
+| Department of Groundwater Resources (DGR) report, B.E. 2555: รายงานสถานการณ์น้ำบาดาลในกรุงเทพมหานครและปริมณฑล ปี พ.ศ. 2555 (`e0b8a3….pdf`) | Levelling | 1978–2010 | Cumulative subsidence classes, depth of compaction |
 
 Engineering details that make the extraction auditable:
 
