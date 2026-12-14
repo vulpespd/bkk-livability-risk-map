@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+from html import escape
 from itertools import cycle
 from pathlib import Path
 
@@ -50,15 +51,115 @@ RAW_METRICS = {
 CLUSTER_COLORS = {0: "green", 1: "yellow", 2: "orange", 3: "red"}
 MAP_COLORS = ["#ffffb2", "#fecc5c", "#fd8d3c", "#f03b20", "#bd0026"]
 CHART_COLORS = [
-    "#1c7ed6", "#d9480f", "#2b8a3e", "#7048e8", "#c2255c",
-    "#0c8599", "#e67700", "#495057", "#5c3c10", "#364fc7",
+    "#2563EB", "#8B5CF6", "#EC4899", "#10B981",
+    "#F59E0B", "#06B6D4", "#6366F1", "#64748B",
 ]
+PRIMARY = "#2563EB"
+TRACK_COLOR = "#E2E8F0"
+GRID_COLOR = "#F1F5F9"
+TRANSPARENT = "rgba(0,0,0,0)"
+CHART_FONT = "Prompt, sans-serif"
+# สีพื้นและสีตัวอักษรของป้ายอันดับ 01–05
+RANK_COLORS = [
+    ("#DBEAFE", "#1D4ED8"),
+    ("#FEF3C7", "#B45309"),
+    ("#EDE9FE", "#6D28D9"),
+    ("#FFE4E6", "#BE123C"),
+    ("#D1FAE5", "#047857"),
+]
+# สีป้ายกลุ่มความเสี่ยงบนการ์ด เรียงตาม risk_cluster_id
+CLUSTER_PILLS = {
+    0: ("#DCFCE7", "#166534"),
+    1: ("#FEF9C3", "#854D0E"),
+    2: ("#FFEDD5", "#9A3412"),
+    3: ("#FEE2E2", "#991B1B"),
+}
 TOP_N = 5
 CARDS_PER_ROW = 4
 # ระดับความกังวล -> น้ำหนัก
 CONCERN_LEVELS = {"ไม่กังวล": 0, "น้อย": 1, "ปานกลาง": 2, "มาก": 3}
 DEFAULT_CONCERN = "ปานกลาง"
 PLOTLY_CONFIG = {"displayModeBar": False}
+
+# คลาส st-key-card_* มาจาก st.container(border=True, key="card_...")
+APP_CSS = """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
+
+.stApp, .stApp h1, .stApp h2, .stApp h3, .stApp h4,
+.stApp p, .stApp li, .stApp label, .stApp button, .stApp input {
+    font-family: 'Prompt', sans-serif;
+}
+.stApp { background: #F5F7FA; }
+[data-testid='stHeader'] { background: transparent; }
+[data-testid='stToolbarActions'], [data-testid='stMainMenu'],
+[data-testid='stAppDeployButton'] { display: none; }
+[data-testid='stMainBlockContainer'] { padding-top: 3rem; }
+[data-testid='stMainBlockContainer'] h1 { font-size: 1.9rem; }
+
+[data-testid='stSidebar'] { background: #FFFFFF; border-right: 1px solid #E2E8F0; }
+/* ให้ตัวเลือกทั้ง 4 ระดับอยู่ในบรรทัดเดียว */
+[data-testid='stSidebarUserContent'] { padding-left: 0.5rem; padding-right: 0.5rem; }
+[data-testid='stSidebar'] [role='radiogroup'] { flex-wrap: nowrap; column-gap: 0.15rem; }
+[data-testid='stSidebar'] [role='radiogroup'] label { margin-right: 0; }
+[data-testid='stSidebar'] [data-testid='stRadioOption'] > div { gap: 0.25rem; }
+[data-testid='stSidebar'] [role='radiogroup'] label p {
+    font-size: 0.82rem; white-space: nowrap;
+}
+
+[class*='st-key-card_'] {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+    padding: 1.25rem;
+}
+[class*='st-key-card_safe_'] { padding: 0.9rem; }
+[data-testid='stExpander'] details {
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px;
+}
+[data-testid='stMetric'] { background: #FFFFFF; border-radius: 12px; }
+[data-testid='stMetricLabel'] p { white-space: normal; }
+.st-key-card_panel [data-testid='stMetricValue'],
+[class*='st-key-card_compare_'] [data-testid='stMetricValue'] { font-size: 1.5rem; }
+
+[data-testid='stTabs'] [role='tablist'] {
+    background: #E2E8F0; border-radius: 12px; padding: 4px; gap: 4px; width: fit-content;
+}
+[data-testid='stTabs'] [role='tab'] {
+    height: 2.3rem; padding: 0 1.1rem; border-radius: 9px; color: #475569;
+}
+[data-testid='stTabs'] [role='tab'][aria-selected='true'] {
+    background: #FFFFFF; color: #2563EB; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+[data-testid='stTabs'] [data-baseweb='tab-highlight'],
+[data-testid='stTabs'] [data-baseweb='tab-border'],
+[data-testid='stTabs'] .react-aria-SelectionIndicator { display: none; }
+
+[data-testid^='stBaseButton-secondary'], [data-testid^='stBaseButton-primary'] {
+    border-radius: 10px;
+}
+[data-testid='stBaseButton-secondary']:hover {
+    border-color: #2563EB; color: #2563EB; background: #EFF6FF;
+}
+[data-testid='stBaseButton-secondary']:active,
+[data-testid='stBaseButton-primary']:hover,
+[data-testid='stBaseButton-primary']:active {
+    border-color: #2563EB; color: #FFFFFF; background: #2563EB;
+}
+
+.safe-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
+.rank-badge {
+    border-radius: 10px; padding: 0.15rem 0.6rem; font-weight: 600; font-size: 0.9rem;
+}
+.safe-name { font-weight: 600; line-height: 1.35; min-height: 2.7em; color: #0F172A; }
+.safe-muted { font-size: 0.8rem; color: #64748B; }
+.safe-score { font-size: 1.9rem; font-weight: 700; line-height: 1.2; color: #0F172A; }
+.cluster-pill {
+    border-radius: 999px; padding: 0.1rem 0.55rem; font-size: 0.72rem; font-weight: 500;
+}
+</style>
+"""
 
 # เกณฑ์คะแนนที่ถือว่าควรระวังเป็นพิเศษ
 HIGH_SCORE = 60
@@ -174,7 +275,7 @@ def sidebar(districts: gpd.GeoDataFrame, trends: pd.DataFrame):
             shares = {column: 1 / len(weights) for column in weights}
         else:
             shares = {column: weight / total for column, weight in weights.items()}
-        with st.container(border=True):
+        with st.container(border=True, key="card_weights"):
             st.markdown("**สัดส่วนที่ใช้คำนวณคะแนน**")
             st.markdown("\n".join(f"- {FACTORS[c][0]}: {share:.0%}" for c, share in shares.items()))
     return province, year, weights
@@ -232,7 +333,7 @@ def selection_layer(geometry: dict) -> folium.FeatureGroup:
     group = folium.FeatureGroup(name="selected")
     folium.GeoJson(
         {"type": "Feature", "geometry": geometry, "properties": {}},
-        style_function=lambda _: {"color": "#0b3d91", "weight": 4, "fillOpacity": 0},
+        style_function=lambda _: {"color": "#1D4ED8", "weight": 4, "fillOpacity": 0},
         interactive=False,
     ).add_to(group)
     return group
@@ -265,6 +366,27 @@ def radar_chart(rows: list[tuple[str, pd.Series]]) -> go.Figure:
         legend={"orientation": "h", "y": -0.12},
         height=420 if len(rows) > 1 else 380,
         margin={"l": 60, "r": 60, "t": 30, "b": 30},
+        paper_bgcolor=TRANSPARENT,
+        font={"family": CHART_FONT},
+    )
+    fig.update_polars(bgcolor=TRANSPARENT)
+    return fig
+
+
+def score_donut_chart(score: float, label: str) -> go.Figure:
+    """วงแหวนคะแนน 0–100 แสดงตัวเลขกลางวง"""
+    fig = go.Figure(go.Pie(
+        values=[score, 100 - score], hole=0.74, sort=False, direction="clockwise",
+        marker={"colors": [PRIMARY, TRACK_COLOR]}, textinfo="none", hoverinfo="skip",
+    ))
+    fig.add_annotation(
+        text=(f"<span style='font-size:28px'><b>{score:.1f}</b></span><br>"
+              f"<span style='font-size:12px;color:#64748B'>{label}</span>"),
+        x=0.5, y=0.5, showarrow=False,
+    )
+    fig.update_layout(
+        showlegend=False, height=170, margin={"l": 0, "r": 0, "t": 5, "b": 5},
+        paper_bgcolor=TRANSPARENT, font={"family": CHART_FONT, "color": "#0F172A"},
     )
     return fig
 
@@ -279,26 +401,40 @@ def trend_chart(
         historical = data[data["year"] < FIRST_FORECAST_YEAR]
         # เริ่มเส้นพยากรณ์จากปี 2025 เพื่อให้เส้นต่อเนื่องกัน
         forecast = data[data["year"] >= FIRST_FORECAST_YEAR - 1]
+        area = {"fill": "tozeroy", "fillcolor": "rgba(37, 99, 235, 0.10)"} if single else {}
         for part, label, dash in ((historical, "สถิติย้อนหลัง", "solid"), (forecast, "พยากรณ์", "dash")):
             fig.add_trace(go.Scatter(
                 x=part["year"], y=part[column],
                 name=label if single else name,
                 legendgroup=None if single else name,
                 showlegend=single or dash == "solid",
-                mode="lines+markers", line={"color": color, "dash": dash, "width": 3 if single else 2},
+                mode="lines+markers",
+                line={"color": color, "dash": dash, "width": 3 if single else 2,
+                      "shape": "spline", "smoothing": 0.6},
                 hovertemplate="ปี %{x}: %{y:,.2f}",
+                **area,
             ))
     fig.add_vline(
-        x=year, line={"color": "gray", "dash": "dot"},
+        x=year, line={"color": "#94A3B8", "dash": "dot"},
         annotation_text=f"ปีที่เลือก {year}", annotation_position="top left",
     )
     fig.update_layout(
-        xaxis={"title": "ปี (ค.ศ.)", "dtick": 2},
-        yaxis={"title": axis_title},
+        xaxis={"title": "ปี (ค.ศ.)", "dtick": 2, "showgrid": False},
+        yaxis={"title": axis_title, "gridcolor": GRID_COLOR, "zeroline": False},
+        paper_bgcolor=TRANSPARENT,
+        plot_bgcolor=TRANSPARENT,
+        font={"family": CHART_FONT},
         legend={"orientation": "h", "y": -0.25},
         height=380 if single else 420,
         margin={"l": 10, "r": 10, "t": 30, "b": 10},
     )
+    if single:
+        # พื้นที่ใต้กราฟจะดึงแกนลงถึง 0 ค่าที่อยู่ห่างจาก 0 มาก (เช่น อุณหภูมิ) จะดูเป็นเส้นราบ
+        values = series[0][1][column]
+        low, high = float(values.min()), float(values.max())
+        if low > 0.5 * high:
+            pad = (high - low) * 0.25 or high * 0.05
+            fig.update_yaxes(range=[low - pad, high + pad])
     return fig
 
 
@@ -348,12 +484,20 @@ def district_panel(history: pd.DataFrame, row: pd.Series, year: int) -> None:
     delta = None
     if not previous.empty:
         delta = f"{row['custom_risk_score'] - previous.iloc[0]:+.1f} จากปี {year - 1}"
-    st.metric(
-        f"คะแนนความเสี่ยงตามน้ำหนักของคุณ ปี {year}",
-        f"{row['custom_risk_score']:.1f} / 100",
-        delta, delta_color="inverse", border=True,
-    )
-    cluster_badge(row)
+    donut, metric = st.columns([2, 3], vertical_alignment="center")
+    with donut:
+        st.plotly_chart(
+            score_donut_chart(float(row["custom_risk_score"]), "จาก 100"),
+            config=PLOTLY_CONFIG, key="score_donut",
+        )
+    with metric:
+        st.metric(
+            f"คะแนนปี {year}",
+            f"{row['custom_risk_score']:.1f} / 100",
+            delta, delta_color="inverse", border=True,
+            help="คะแนนความเสี่ยงตามน้ำหนักของคุณ (ยิ่งต่ำยิ่งดี)",
+        )
+        cluster_badge(row)
     st.caption("กลุ่มความเสี่ยงมาจากแบบจำลองจัดกลุ่ม 5 ปัจจัย ไม่เปลี่ยนตามน้ำหนักที่ปรับ")
 
     st.markdown("#### ค่าที่วัดได้จริง")
@@ -383,11 +527,31 @@ def safest_first(view: pd.DataFrame) -> pd.DataFrame:
     return view.sort_values(["custom_risk_score", "district_id"])
 
 
+def select_district(district_id: str) -> None:
+    st.session_state["district_id"] = district_id
+
+
+def safe_card(rank: int, row, outlook_score: float, outlook_year: int) -> str:
+    background, color = RANK_COLORS[rank - 1]
+    pill_background, pill_color = CLUSTER_PILLS[int(row.risk_cluster_id)]
+    return (
+        '<div class="safe-card">'
+        f'<span class="rank-badge" style="background:{background};color:{color}">{rank:02d}</span>'
+        f'<div class="safe-name">{escape(row.display_name)}</div>'
+        f'<div class="safe-muted">{escape(row.province_name_th)}</div>'
+        f'<div class="safe-score">{row.custom_risk_score:.1f}</div>'
+        f'<span class="cluster-pill" style="background:{pill_background};color:{pill_color}">'
+        f'{escape(row.risk_cluster_th)}</span>'
+        f'<div class="safe-muted">คาดการณ์ปี {outlook_year}: {outlook_score:.1f}</div>'
+        '</div>'
+    )
+
+
 def top_safest(
     ranked: pd.DataFrame, outlook: pd.Series, outlook_year: int, province: str, year: int
 ) -> None:
     top = ranked.head(TOP_N)
-    with st.container(border=True):
+    with st.container(border=True, key="card_safest"):
         st.subheader("5 อันดับพื้นที่ปลอดภัยที่สุด")
         area = "กรุงเทพฯ และปริมณฑล" if province == ALL_PROVINCES else province
         st.caption(
@@ -396,24 +560,29 @@ def top_safest(
         )
         slots = st.columns(TOP_N)
         for rank, (slot, row) in enumerate(zip(slots, top.itertuples(index=False)), start=1):
-            with slot:
-                st.markdown(f"**อันดับ {rank}**  \n{row.display_name}")
-                st.caption(row.province_name_th)
-                st.metric("คะแนน", f"{row.custom_risk_score:.1f}", label_visibility="collapsed")
-                cluster_badge(pd.Series(row._asdict()))
-                st.caption(f"คาดการณ์ปี {outlook_year}: {outlook[row.district_id]:.1f}")
+            with slot, st.container(border=True, key=f"card_safe_{row.district_id}", height="stretch"):
+                st.markdown(
+                    safe_card(rank, row, outlook[row.district_id], outlook_year),
+                    unsafe_allow_html=True,
+                )
+                st.button(
+                    "ดูรายละเอียด", key=f"safe_btn_{row.district_id}",
+                    on_click=select_district, args=(row.district_id,),
+                    use_container_width=True,
+                )
         if len(ranked) < TOP_N:
             st.caption(f"พื้นที่ที่เลือกมีเพียง {len(ranked)} เขต/อำเภอ จึงแสดงทั้งหมด")
 
 
 def top_riskiest(ranked: pd.DataFrame) -> None:
     with st.expander("5 อันดับพื้นที่ความเสี่ยงสูงสุด"):
-        top = ranked.iloc[::-1].head(TOP_N)[
-            ["display_name", "province_name_th", "custom_risk_score", "risk_cluster_th"]
-        ]
+        top = ranked.sort_values(
+            ["custom_risk_score", "district_id"], ascending=[False, True]
+        ).head(TOP_N)[["display_name", "province_name_th", "custom_risk_score", "risk_cluster_th"]]
         top.columns = ["เขต/อำเภอ", "จังหวัด", "คะแนน", "กลุ่มความเสี่ยง"]
+        top.insert(0, "อันดับ", range(1, len(top) + 1))
         st.dataframe(
-            top, hide_index=True,
+            top, hide_index=True, use_container_width=True,
             column_config={"คะแนน": st.column_config.NumberColumn(format="%.1f")},
         )
 
@@ -439,11 +608,11 @@ def map_tab(
 
     top_safest(ranked, outlook, last_year, province, year)
     top_riskiest(ranked)
-    with st.container(border=True):
+    with st.container(border=True, key="card_advice"):
         homebuyer_advice(row)
 
     left, right = st.columns([3, 2], gap="medium")
-    with left, st.container(border=True):
+    with left, st.container(border=True, key="card_map"):
         st.selectbox(
             "เลือกเขต/อำเภอ (หรือคลิกบนแผนที่)", options,
             format_func=lambda i: f"{names[i]} ({provinces[i]})", key="district_id",
@@ -459,7 +628,7 @@ def map_tab(
             on_change=on_map_click,
         )
 
-    with right, st.container(border=True):
+    with right, st.container(border=True, key="card_panel"):
         district_panel(scored[scored["district_id"] == district_id], row, year)
 
 
@@ -490,16 +659,16 @@ def compare_tab(scored: pd.DataFrame, current: pd.DataFrame, year: int) -> None:
     for start in range(0, len(ids), CARDS_PER_ROW):
         chunk = rows[start:start + CARDS_PER_ROW]
         for slot, row in zip(st.columns(CARDS_PER_ROW), chunk):
-            with slot, st.container(border=True):
+            with slot, st.container(border=True, key=f"card_compare_{row.name}"):
                 st.markdown(f"**{row['display_name']}**")
                 st.metric(f"คะแนนปี {year}", f"{row['custom_risk_score']:.1f} / 100")
                 cluster_badge(row)
 
     radar_column, trend_column = st.columns(2, gap="medium")
-    with radar_column, st.container(border=True):
+    with radar_column, st.container(border=True, key="card_radar"):
         st.markdown(f"#### คะแนน 5 ด้าน ปี {year}")
         st.plotly_chart(radar_chart(list(zip(names, rows))), config=PLOTLY_CONFIG, key="compare_radar")
-    with trend_column, st.container(border=True):
+    with trend_column, st.container(border=True, key="card_trend"):
         st.markdown("#### แนวโน้ม 15 ปี (2016–2030)")
         choices = trend_choices()
         column = st.selectbox(
@@ -512,7 +681,7 @@ def compare_tab(scored: pd.DataFrame, current: pd.DataFrame, year: int) -> None:
             config=PLOTLY_CONFIG, key="compare_trend",
         )
 
-    with st.container(border=True):
+    with st.container(border=True, key="card_table"):
         st.markdown(f"#### ค่าที่วัดได้จริง ปี {year}")
         table = [
             {
@@ -521,7 +690,34 @@ def compare_tab(scored: pd.DataFrame, current: pd.DataFrame, year: int) -> None:
             }
             for c, (title, unit, _) in RAW_METRICS.items()
         ]
-        st.dataframe(pd.DataFrame(table), hide_index=True)
+        st.dataframe(pd.DataFrame(table), hide_index=True, use_container_width=True)
+
+
+def methodology() -> None:
+    with st.expander(
+        "แหล่งที่มาของข้อมูลและระเบียบวิธีวิเคราะห์ (Data Sources & Methodology)", expanded=False
+    ):
+        st.markdown("""
+#### ชุดข้อมูลตั้งต้น
+
+| ปัจจัย | แหล่งข้อมูล | ข้อจำกัดในการตีความ |
+|---|---|---|
+| น้ำท่วม | ขอบเขตน้ำท่วมช่วงฤดูฝนจากภาพเรดาร์ Sentinel-1 SAR | ตรวจจับน้ำท่วมในเขตเมืองหนาแน่นได้จำกัด และอาจรวมนาข้าวที่มีน้ำขัง |
+| แผ่นดินทรุดและพื้นที่ต่ำ | แบบจำลองความสูง Copernicus DEM (GLO-30) และความเร็วการเคลื่อนตัวแนวดิ่งจากสถานี GNSS โดย Nevada Geodetic Laboratory (UNR NGL) | ใช้อัตราเฉลี่ยค่าเดียวต่อสถานีกับทุกปีย้อนหลัง และ DEM รวมความสูงของอาคารและเรือนยอดไม้ |
+| ความร้อนสะสม | อุณหภูมิพื้นผิวกลางวันเฉลี่ยรายปีจาก MODIS Land Surface Temperature (MOD11A2) | เป็นอุณหภูมิพื้นผิว ไม่ใช่อุณหภูมิอากาศ |
+| โรงงานอุตสาหกรรม | ทะเบียนโรงงานจำพวกที่ 2 และ 3 ของกรมโรงงานอุตสาหกรรม | แสดงได้ระดับเขต/อำเภอ ไม่รวมโรงงานในนิคมอุตสาหกรรมและโรงงานที่เลิกกิจการแล้ว |
+| ฝุ่น PM 2.5 | ค่าเฉลี่ยรายปีจากสถานีตรวจวัดของกรมควบคุมมลพิษ (PCD) และ OpenAQ (เฉพาะส่วนที่ PCD ไม่ได้เผยแพร่) | จำนวนสถานีในแต่ละปีไม่เท่ากัน |
+
+#### กระบวนการวิเคราะห์
+
+1. **การประมาณค่าเชิงพื้นที่ (IDW Interpolation)** ประมาณอัตราการทรุดตัวและค่า PM 2.5 จากสถานีใกล้เคียงด้วยวิธีถ่วงน้ำหนักผกผันกับระยะทางยกกำลังสอง
+2. **การสรุปค่ารายพื้นที่ (Zonal Statistics)** สรุปค่าความสูง อุณหภูมิพื้นผิว สัดส่วนพื้นที่น้ำท่วม และจำนวนโรงงาน ครบทั้ง 79 เขต/อำเภอ
+3. **การแปลงเป็นคะแนน** ปรับค่าแต่ละปัจจัยเป็นคะแนน 0–100 ด้วยวิธี Min-Max โดยอ้างอิงช่วงค่าของข้อมูลปี 2016–2025
+4. **การพยากรณ์แนวโน้มปี 2026–2030** ใช้แนวโน้มเชิงเส้นแบบลดทอน (Damped Linear Trend) ที่ประมาณจากข้อมูลปี 2016–2025
+5. **การจัดกลุ่มความเสี่ยง (K-Means)** แบ่งเป็น 4 กลุ่มจากคะแนนทั้ง 5 ด้านของข้อมูลย้อนหลัง
+
+ค่าพยากรณ์เป็นการต่อแนวโน้มจากอดีต ไม่ใช่การรับรองเหตุการณ์ในอนาคต
+""")
 
 
 def main() -> None:
@@ -529,16 +725,8 @@ def main() -> None:
         page_title="แผนที่ความเสี่ยงการอยู่อาศัย กรุงเทพฯ และปริมณฑล",
         layout="wide",
     )
-    # ซ่อนเมนูของ Streamlit ซึ่งเป็นภาษาอังกฤษ และปรับระยะห่างของหน้า
-    st.markdown(
-        "<style>[data-testid='stToolbarActions'],[data-testid='stMainMenu'],"
-        "[data-testid='stAppDeployButton']{display:none}"
-        "[data-testid='stMainBlockContainer']{padding-top:3rem}"
-        "[data-testid='stMainBlockContainer'] h1{font-size:2rem}"
-        # ให้ตัวเลือกทั้ง 4 ระดับในแถบด้านข้างอยู่ในบรรทัดเดียว
-        "[data-testid='stSidebar'] [role='radiogroup']{column-gap:0}</style>",
-        unsafe_allow_html=True,
-    )
+    # ธีม SaaS และซ่อนเมนูของ Streamlit ซึ่งเป็นภาษาอังกฤษ
+    st.markdown(APP_CSS, unsafe_allow_html=True)
     st.title("แผนที่ความเสี่ยงการอยู่อาศัย กรุงเทพฯ และปริมณฑล")
     st.caption("ช่วยผู้ซื้อบ้านเปรียบเทียบความเสี่ยงราย เขต/อำเภอ ปี 2016–2030")
     if IS_MOCK_DATA:
@@ -568,6 +756,8 @@ def main() -> None:
         map_tab(scored, current, province, year)
     with second:
         compare_tab(scored, current, year)
+
+    methodology()
 
 
 main()

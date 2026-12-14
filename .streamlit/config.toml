@@ -1,0 +1,8 @@
+[theme]
+base = "light"
+primaryColor = "#2563EB"
+backgroundColor = "#F5F7FA"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#0F172A"
+# ใช้ Prompt กับวิดเจ็ตของ Streamlit รวมถึงตาราง ซึ่ง CSS ในหน้าเว็บปรับไม่ได้
+font = "Prompt:https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap"
