@@ -213,7 +213,7 @@ bkk-livability-risk-map/
 The processed data is committed, so no API keys or raw files are needed. Requires **Python 3.11 or newer**. Run from the project root.
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/vulpespd/bkk-livability-risk-map.git
 cd bkk-livability-risk-map
 python -m venv .venv
 ```
