@@ -68,7 +68,7 @@ Long-format panel. One row per (`district_id`, `year`). Expected rows: 79 distri
 | Column | Type | Unit | Nullable | Valid range | Factor | Description |
 |---|---|---|---|---|---|---|
 | `flood_area_pct` | float64 | % of district area | No | 0–100 | Flood | Share of district area inundated at least once during the year |
-| `subsidence_rate_cm_yr` | float64 | cm/yr | No | -5 to 15 | Subsidence | Mean vertical land motion rate. **Positive = sinking**, negative = uplift |
+| `subsidence_rate_cm_yr` | float64 | cm/yr | No | -5 to 15 | Subsidence | Mean vertical land motion rate. **Positive = sinking**, negative = uplift. GNSS interpolation, calibrated against published InSAR and levelling studies where a district has them |
 | `mean_elevation_m` | float64 | m above MSL | No | -5 to 50 | Subsidence | Mean ground elevation, adjusted each year by cumulative subsidence from the baseline DEM |
 | `mean_lst_c` | float64 | °C | No | 20–50 | Heat | Annual mean daytime Land Surface Temperature |
 | `factory_count` | int32 | factories | No | ≥ 0 | Industrial | Registered factories active at year end |

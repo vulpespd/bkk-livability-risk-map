@@ -13,6 +13,9 @@ USE_MOCK_DATA = False  full spatial ETL from these files under data/raw/:
     factories/factories.csv              lon, lat, start_year, end_year (empty = still active)
     pm25/pm25_stations.csv               lon, lat, year, pm25_ugm3  (annual station means)
 
+Subsidence rates are then calibrated against published studies, from
+data/interim/district_subsidence_reference.csv (run etl.extract_subsidence_studies first).
+
 CSV coordinates are EPSG:4326. Vector and raster inputs must declare their CRS.
 """
 
@@ -55,6 +58,13 @@ MAX_GEOJSON_BYTES = 15 * 1024 * 1024
 SAMPLE_SPACING_M = 500
 IDW_NEIGHBORS = 8
 RANDOM_SEED = 42
+SUBSIDENCE_REFERENCE = ROOT / "data" / "interim" / "district_subsidence_reference.csv"
+# Share of the gap between the GNSS interpolation and the literature that is closed.
+# These are judgement calls: older and coarser evidence moves a district less.
+WEIGHT_RECENT_POINT = 1.0   # measured inside 2016-2025
+WEIGHT_OLDER_POINT = 0.5    # benchmarks or zone rates from before 2016
+WEIGHT_CLUSTER = 0.25       # 2006-2010 cumulative-subsidence classes
+CLUSTER_TIER = 3
 
 PROVINCES = {
     "10": ("กรุงเทพมหานคร", "Bangkok", 50),
@@ -490,6 +500,22 @@ def zonal_mean(path: Path, districts_m: gpd.GeoDataFrame) -> np.ndarray:
     return np.array(means)
 
 
+def subsidence_calibration(district_ids: pd.Series) -> tuple[np.ndarray, np.ndarray]:
+    """Literature rate and blend weight per district; weight 0 where there is no study."""
+    reference = pd.read_csv(require(SUBSIDENCE_REFERENCE), dtype={"district_id": str},
+                            encoding="utf-8-sig").set_index("district_id")
+    unknown = sorted(set(reference.index) - set(district_ids))
+    if unknown:
+        raise ValueError(f"{SUBSIDENCE_REFERENCE} has unknown district_id: {unknown}")
+    recent = reference["study_period"].str[-4:].astype(int) >= YEARS[0]
+    weight = pd.Series(np.where(recent, WEIGHT_RECENT_POINT, WEIGHT_OLDER_POINT), reference.index)
+    weight[reference["evidence_tier"] == CLUSTER_TIER] = WEIGHT_CLUSTER
+    return (
+        reference["mean_cm_yr"].reindex(district_ids, fill_value=0.0).to_numpy(),
+        weight.reindex(district_ids, fill_value=0.0).to_numpy(),
+    )
+
+
 def build_real_metrics(districts: gpd.GeoDataFrame) -> pd.DataFrame:
     districts_m = districts.to_crs(CRS_METRIC)
     n = len(districts_m)
@@ -510,12 +536,15 @@ def build_real_metrics(districts: gpd.GeoDataFrame) -> pd.DataFrame:
 
     baseline_elevation = zonal_mean(RAW_DIR / "elevation" / "dem.tif", districts_m)
 
+    literature, weight = subsidence_calibration(districts_m["district_id"])
+
     frames = []
     cumulative_sinking_m = np.zeros(n)
     for year in YEARS:
         print(f"  processing {year}")
         subsidence = idw_district_mean(
             subsidence_obs[subsidence_obs["year"] == year], "rate_cm_yr", samples, owners, n)
+        subsidence = subsidence + weight * (literature - subsidence)
         if year > DEM_BASELINE_YEAR:
             cumulative_sinking_m += subsidence / 100.0
         active = joined[
