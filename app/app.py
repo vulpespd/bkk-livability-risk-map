@@ -15,6 +15,7 @@ import geopandas as gpd
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import streamlit.components.v1 as components
 from branca.colormap import LinearColormap
 from streamlit_folium import st_folium
 
@@ -115,6 +116,9 @@ APP_CSS = """
     padding: 1.25rem;
 }
 [class*='st-key-card_safe_'] { padding: 0.9rem; }
+.st-key-card_safe_active { border: 2px solid #2563EB; background: #EFF6FF; }
+/* เว้นที่ให้แถบหัวของ Streamlit ตอนเลื่อนมาที่แผงรายละเอียด */
+.st-key-card_panel { scroll-margin-top: 4rem; }
 [data-testid='stExpander'] details {
     background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px;
 }
@@ -542,6 +546,24 @@ def safest_first(view: pd.DataFrame) -> pd.DataFrame:
 
 def select_district(district_id: str) -> None:
     st.session_state["district_id"] = district_id
+    st.session_state["scroll_to_detail"] = True
+
+
+def scroll_to_detail() -> None:
+    """เลื่อนหน้าจอไปที่แผงรายละเอียดเขต"""
+    # เลขรอบทำให้ HTML ไม่ซ้ำเดิม สคริปต์จึงทำงานใหม่แม้กดปุ่มเดิมติดกัน
+    count = st.session_state.get("scroll_count", 0) + 1
+    st.session_state["scroll_count"] = count
+    components.html(
+        f"""<script>
+        // รอบที่ {count}
+        setTimeout(() => {{
+            const panel = window.parent.document.querySelector(".st-key-card_panel");
+            if (panel) panel.scrollIntoView({{ behavior: "smooth", block: "start" }});
+        }}, 300);
+        </script>""",
+        height=0,
+    )
 
 
 def safe_card(rank: int, row, outlook_score: float, outlook_year: int) -> str:
@@ -561,7 +583,8 @@ def safe_card(rank: int, row, outlook_score: float, outlook_year: int) -> str:
 
 
 def top_safest(
-    ranked: pd.DataFrame, outlook: pd.Series, outlook_year: int, province: str, year: int
+    ranked: pd.DataFrame, outlook: pd.Series, outlook_year: int, province: str, year: int,
+    district_id: str,
 ) -> None:
     top = ranked.head(TOP_N)
     with st.container(border=True, key="card_safest"):
@@ -573,13 +596,17 @@ def top_safest(
         )
         slots = st.columns(TOP_N)
         for rank, (slot, row) in enumerate(zip(slots, top.itertuples(index=False)), start=1):
-            with slot, st.container(border=True, key=f"card_safe_{row.district_id}", height="stretch"):
+            active = row.district_id == district_id
+            card_key = "card_safe_active" if active else f"card_safe_{row.district_id}"
+            with slot, st.container(border=True, key=card_key, height="stretch"):
                 st.markdown(
                     safe_card(rank, row, outlook[row.district_id], outlook_year),
                     unsafe_allow_html=True,
                 )
                 st.button(
-                    "ดูรายละเอียด", key=f"safe_btn_{row.district_id}",
+                    "กำลังแสดงข้อมูล" if active else "ดูรายละเอียด",
+                    key=f"safe_btn_{row.district_id}",
+                    type="primary" if active else "secondary",
                     on_click=select_district, args=(row.district_id,),
                     use_container_width=True,
                 )
@@ -619,7 +646,7 @@ def map_tab(
     last_year = int(scored["year"].max())
     outlook = scored[scored["year"] == last_year].set_index("district_id")["custom_risk_score"]
 
-    top_safest(ranked, outlook, last_year, province, year)
+    top_safest(ranked, outlook, last_year, province, year, district_id)
     top_riskiest(ranked)
     with st.container(border=True, key="card_advice"):
         homebuyer_advice(row)
@@ -643,6 +670,11 @@ def map_tab(
 
     with right, st.container(border=True, key="card_panel"):
         district_panel(scored[scored["district_id"] == district_id], row, year)
+
+    # ค่านี้ถูกตั้งเฉพาะตอนกดปุ่มบนการ์ด การเปลี่ยนตัวกรองหรือรายการเลือกจึงไม่เลื่อนหน้าจอ
+    if st.session_state.pop("scroll_to_detail", False):
+        st.toast(f"กำลังแสดงรายละเอียด: {row['display_name']}", icon="📍")
+        scroll_to_detail()
 
 
 def compare_tab(scored: pd.DataFrame, current: pd.DataFrame, year: int) -> None:
